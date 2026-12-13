@@ -11,11 +11,32 @@ public static class Printer
         Console.ResetColor();
     }
 
-    // TODO: do do do do recursive approach
     public static void PrintTree(string path)
     {
-        var full = Path.GetFullPath(path);
-        _ = full;
-        PrintColor("unimplemented tree\n", Clr.Green);
+        var root = new DirectoryInfo(path);
+        if (!root.Exists)
+        {
+            PrintColor($"Root '{path}' not found", Clr.Red);
+            return;
+        }
+        BuildEntries(root);
+    }
+
+    private static void BuildEntries(DirectoryInfo directory, int level = 0)
+    {
+        string indent = new string(' ', level*4);
+        foreach (FileSystemInfo entry in directory.GetFileSystemInfos()
+                 .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if ((entry.Attributes & FileAttributes.Directory) == FileAttributes.Directory)
+            {
+                PrintColor($"{indent}{entry.Name}\n", Clr.Blue);
+                BuildEntries(new DirectoryInfo(entry.FullName), level + 1);
+            }
+            else
+            {
+                PrintColor($"{indent}{entry.Name}\n", Clr.Green);
+            }
+        }
     }
 }
