@@ -9,7 +9,7 @@ using System.CommandLine;
 // TODO: command to change template name in current session
 class Pg
 {
-    public static int Main(string[] args)
+    public async static Task<int> Main(string[] args)
     {
         if (args.Length < 1) {
             Console.WriteLine("Usage: playground -t <template-path>");
@@ -24,16 +24,16 @@ class Pg
             templateOption
         };
 
-        rootCommand.SetAction(parseResult =>
+        rootCommand.SetAction(async (parseResult, cancellationToken) =>
         {
             string path = parseResult.GetValue(templateOption) ?? "empty";
-            GetTemplate(path);
+            await GetTemplate(path, cancellationToken);
         });
 
-        return rootCommand.Parse(args).Invoke();
+        return await rootCommand.Parse(args).InvokeAsync();
     }
 
-    private static void GetTemplate(string name) {
+    private async static Task GetTemplate(string name, CancellationToken cancellationToken = default) {
         Template? template = TemplateLoader.Load(name) ?? Template.Default;
         if (template == Template.Default) {
             Console.WriteLine("not found");
@@ -55,7 +55,7 @@ class Pg
             return;
         }
         EntryBuilder entryBuilder = new EntryBuilder(template.Files);
-        buildResult = entryBuilder.BuildFiles("./baba");
+        buildResult = await entryBuilder.BuildFilesAsync("./baba");
         if (buildResult.Errors.Count > 0)
         {
             DumpAll(buildResult.Errors);
