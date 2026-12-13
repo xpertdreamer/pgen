@@ -16,7 +16,7 @@
         },
         {
             "path": "test/testing/test.c",
-            "content": "#include \"stdio.h\"\\nint main(void) {printf(\"Hello, World!\n\"); return 0;}"
+            "content": "#include \"stdio.h\"\nint main(void) {printf(\"Hello, World!\\n\"); return 0;}"
         }
     ]
 }

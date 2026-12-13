@@ -20,7 +20,6 @@ class TemplateValidator
         {
             if (string.IsNullOrWhiteSpace(d))
                 Errors.Add(("Directories Validation", "Path cannot be empty"));
-            Console.WriteLine(d);
         }
     }
 

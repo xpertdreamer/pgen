@@ -48,12 +48,19 @@ class Pg
         }
         DirectoryBuilder dirBuilder = new DirectoryBuilder(template.Directories);
         // TODO: parameter with path
-        var buildingResult = dirBuilder.BuildTree(".");
-        if (buildingResult.Errors.Count > 0)
+        var buildResult = dirBuilder.BuildTree("./baba");
+        if (buildResult.Errors.Count > 0)
         {
-            DumpAll(buildingResult.Errors);
+            DumpAll(result.Errors);
             return;
         }
-        PrintTree(".");
+        EntryBuilder entryBuilder = new EntryBuilder(template.Files);
+        buildResult = entryBuilder.BuildFiles("./baba");
+        if (buildResult.Errors.Count > 0)
+        {
+            DumpAll(result.Errors);
+            return;
+        }
+        PrintTree("./baba");
     }
 }
