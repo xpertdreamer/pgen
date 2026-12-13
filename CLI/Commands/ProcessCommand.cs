@@ -9,7 +9,7 @@ public sealed class ProcessCommand : Command
         Description = "Path to the template to process immediately without registration"
     };
 
-    private readonly Argument<string> targetArgument = new("target")
+    private readonly Option<string> targetOption = new("--target", "-t")
     {
         Description = "Target directory where the template will be generated",
         DefaultValueFactory = _ => "."
@@ -18,12 +18,12 @@ public sealed class ProcessCommand : Command
     public ProcessCommand() : base("process", "Process a template immediately from the specified path")
     {
         Add(templateArgument);
-        Add(targetArgument);
+        Add(targetOption);
 
         SetAction(async (parseResult, cancellationToken) =>
         {
             string templatePath = parseResult.GetValue(templateArgument)!;
-            string targetPath = parseResult.GetValue(targetArgument)!;
+            string targetPath = parseResult.GetValue(targetOption)!;
 
             await TemplateProcessor.ProcessFromPathASync(templatePath, targetPath, cancellationToken);
         });

@@ -40,6 +40,6 @@ public static class TemplateProcessor
             return;
         }
 
-        PrintTree("./baba");
+        PrintTree(target);
     }
 }
