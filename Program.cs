@@ -51,14 +51,14 @@ class Pg
         var buildResult = dirBuilder.BuildTree("./baba");
         if (buildResult.Errors.Count > 0)
         {
-            DumpAll(result.Errors);
+            DumpAll(buildResult.Errors);
             return;
         }
         EntryBuilder entryBuilder = new EntryBuilder(template.Files);
         buildResult = entryBuilder.BuildFiles("./baba");
         if (buildResult.Errors.Count > 0)
         {
-            DumpAll(result.Errors);
+            DumpAll(buildResult.Errors);
             return;
         }
         PrintTree("./baba");
