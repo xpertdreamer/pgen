@@ -55,9 +55,9 @@ class DirectoryBuilder
                 Directory.Delete(full, true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                                 {
-                                     errors.Add(("Build CleanUp", $"Cannot delete directory '{d}': {ex.Message}"));
-                                 }
+            {
+                errors.Add(("Build CleanUp", $"Cannot delete directory '{d}': {ex.Message}"));
+            }
         }
     }
 }
