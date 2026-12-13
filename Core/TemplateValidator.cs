@@ -2,14 +2,19 @@ namespace Playground.Core;
 
 class TemplateValidator
 {
-    private readonly List<(string, string)> Errors = [];
+    private readonly List<(string, string)> errors = [];
 
-    private bool IsPathWithin(string path)
+    private bool IsPathWithin(string path, string basePath)
     {
-        return true;
+        if (Path.IsPathRooted(path))
+            return false;
+        var full = Path.GetFullPath(basePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var fullTarget = Path.GetFullPath(Path.Combine(basePath, path));
+        var parts = path.Replace('\\', '/').Trim('/').Split(['/']);
+        return fullTarget.StartsWith(full, OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
     }
 
-    // TODO: path traversal security (within directory)
     private void ValidateDirectories(List<string>? dirs)
     {
         // handle template null pointer
@@ -19,7 +24,15 @@ class TemplateValidator
         foreach (var d in dirs)
         {
             if (string.IsNullOrWhiteSpace(d))
-                Errors.Add(("Directories Validation", "Path cannot be empty"));
+            {
+                errors.Add(("Directories Validation", "Path cannot be empty"));
+                continue;
+            }
+            if (!IsPathWithin(d, Directory.GetCurrentDirectory()))
+            {
+                errors.Add(("Directories Validation", "Path must be within current directory or next-levels directories"));
+                continue;
+            }
         }
     }
 
@@ -32,10 +45,14 @@ class TemplateValidator
         foreach (var f in files)
         {
             var path = f.Path;
-            // TODO: also check for path traversal and access violation
             if (string.IsNullOrWhiteSpace(path))
             {
-                Errors.Add(("Files Validation", $"File path cannot be empty"));
+                errors.Add(("Files Validation", $"File path cannot be empty"));
+                continue;
+            }
+            if (!IsPathWithin(path, Directory.GetCurrentDirectory()))
+            {
+                errors.Add(("Files Validation", "File path must be within current directory or next-levels directories"));
                 continue;
             }
             var parts = path.Replace('\\', '/').Trim('/')
@@ -45,18 +62,18 @@ class TemplateValidator
             var parent = string.Join('/', parts[..^1]);
             if (!normalized.Contains(parent))
             {
-                Errors.Add(("Files Validation", $"Parent directory '{parent}' is not defined in template"));
+                errors.Add(("Files Validation", $"Parent directory '{parent}' is not defined in template"));
             }
         }
     }
 
     public ValidationResult TryValidate(Template? t)
     {
-        Errors.Clear();
+        errors.Clear();
         if (t is null)
             return ValidationResult.Fail([("Initialization", "Template is null pointer")]);
         ValidateDirectories(t.Directories);
         ValidateFiles(t.Files, t.Directories);
-        return Errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Fail(Errors);
+        return errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Fail(errors);
     }
 }
