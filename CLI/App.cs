@@ -10,6 +10,7 @@ public static class App
         var rootCommand = new RootCommand("A simple template engine")
         {
             new ProcessCommand(),
+            new InitCommand(),
             // TODO: init (register command) and etc.
         };
 
