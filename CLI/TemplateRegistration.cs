@@ -1,5 +1,5 @@
-using System.Text.Json.Nodes;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Playground.Filesystem;
 
@@ -15,40 +15,53 @@ public static class TemplateRegistration
 
     public static async Task RegisterTemplateAsync(string path, CancellationToken cancellationToken)
     {
-        string name = await GetName(path, cancellationToken);
-        if (name == "default")
+        PrintColor("Reading template...\n", ConsoleColor.Yellow);
+        string? name = await GetName(path, cancellationToken);
+        if (name is null)
         {
-            Dump(("Registration", "Aborted"));
+            Abort();
             return;
         }
+
+        PrintColor("Preparing storage directory...\n", ConsoleColor.Yellow);
         string local = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? DefaultCLIName,
             StorageDirectoryName);
+
         if (!CreateDirectoryOrSkip(local))
         {
-            Dump(("Registration", "Aborted"));
+            Abort();
             return;
         }
 
         string destPath = Path.Combine(local, Path.GetFileName(path));
         if (File.Exists(destPath))
         {
-            Dump(("Registration", $"File '{Path.GetFileName(path)}' already exists in storage directory"));
-            Dump(("Registration", "Aborted"));
+            PrintColor($"File {Path.GetFileName(path)} already exists\n", ConsoleColor.Red);
+            Abort();
             return;
         }
-        if (!RegisterTemplate(name, destPath, local))
-        {
-            Dump(("Registration", "Aborted"));
-            return;
-        }
+
+        PrintColor("Moving template file...\n", ConsoleColor.Yellow);
         if (!MoveTemplate(path, destPath))
         {
-            Dump(("Registration", "Aborted"));
+            Abort();
             return;
         }
+
+        PrintColor("Registering in storage index...\n", ConsoleColor.Yellow);
+        if (!RegisterTemplate(name, destPath, local))
+        {
+            File.Delete(destPath);
+            Abort();
+            return;
+        }
+
+        PrintColor("Template successfully registered!\n", ConsoleColor.Green);
     }
+
+    private static void Abort() => PrintColor("Registration Aborted\n", ConsoleColor.Red);
 
     private static bool RegisterTemplate(string name, string inStoragePath, string localPath)
     {
@@ -75,7 +88,7 @@ public static class TemplateRegistration
     {
         try
         {
-            File.Move(Path.GetFullPath(path), localPath);
+            File.Copy(Path.GetFullPath(path), localPath);
         }
         catch (Exception ex) when (ex is IOException or FileNotFoundException or UnauthorizedAccessException)
         {
@@ -86,12 +99,12 @@ public static class TemplateRegistration
         return true;
     }
 
-    private async static Task<string> GetName(string path, CancellationToken cancellationToken)
+    private static async Task<string?> GetName(string path, CancellationToken cancellationToken)
     {
         if (!File.Exists(path))
         {
             Dump(("Registration", "Template file doesn't exists"));
-            return "default";
+            return null;
         }
         JsonNode? root;
         try
@@ -102,13 +115,13 @@ public static class TemplateRegistration
         catch (JsonException ex)
         {
             Dump(("Registration", $"JSON error: {ex.Message}"));
-            return "default";
+            return null;
         }
         string? name = root?["name"]?.GetValue<string>();
         if (name is null)
         {
             Dump(("Registration", "Cannot get template name"));
-            return "default";
+            return null;
         }
         return name;
     }
@@ -117,18 +130,16 @@ public static class TemplateRegistration
     {
         if (!Directory.Exists(path))
         {
-            PrintColor("Creating template storage...\n", ConsoleColor.Green);
             try
             {
                 Directory.CreateDirectory(path);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                PrintColor($"Failed to create template storage: {ex.Message}\n");
+                PrintColor($"Failed to create template storage: {ex.Message}\n", ConsoleColor.Red);
                 return false;
             }
         }
-
         return true;
     }
 }
