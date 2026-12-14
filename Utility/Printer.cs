@@ -4,7 +4,7 @@ using Clr = ConsoleColor;
 
 public static class Printer
 {
-    public static void PrintColor(string text, Clr color)
+    public static void PrintColor(string text, Clr color = Clr.White)
     {
         Console.ForegroundColor = color;
         Console.Write(text);
