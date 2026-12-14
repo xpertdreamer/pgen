@@ -10,9 +10,6 @@ namespace Playground.CLI;
 
 public static class TemplateRegistration
 {
-    private const string DefaultCLIName = "pgen";
-    private const string StorageDirectoryName = "templates";
-
     public static async Task RegisterTemplateAsync(string path, CancellationToken cancellationToken)
     {
         PrintColor("Reading template...\n", ConsoleColor.Yellow);
@@ -26,8 +23,8 @@ public static class TemplateRegistration
         PrintColor("Preparing storage directory...\n", ConsoleColor.Yellow);
         string local = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? DefaultCLIName,
-            StorageDirectoryName);
+            Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? StorageConstants.DefaultCLIName,
+            StorageConstants.StorageDirectoryName);
 
         if (!CreateDirectoryOrSkip(local))
         {

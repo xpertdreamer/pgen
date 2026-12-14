@@ -11,6 +11,7 @@ public static class App
         {
             new ProcessCommand(),
             new InitCommand(),
+            new ReInitCommand(),
             // TODO: init (register command) and etc.
         };
 

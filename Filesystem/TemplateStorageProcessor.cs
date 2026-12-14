@@ -27,6 +27,7 @@ class TemplateStorageProcessor
         return File.Exists(storagePath);
     }
 
+    // TODO: delete template files
     public void InitStorage()
     {
         if (File.Exists(storagePath))
