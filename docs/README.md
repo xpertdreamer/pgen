@@ -12,6 +12,7 @@ TODO:
 * write documentation
 * inline template name into files-content
 * remove command
+* show command (like cat)
 * update command
 
 ## Installation:
