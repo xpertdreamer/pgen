@@ -7,6 +7,7 @@ public class TemplateFile {
 
 public class Template {
     public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
     public List<string> Directories { get; set; } = [];
     public List<TemplateFile> Files { get; set; } = [];
 

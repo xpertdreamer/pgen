@@ -18,7 +18,7 @@ public static class TemplateRegistration
             return;
         }
 
-        PrintColor("Validating template...", ConsoleColor.Yellow);
+        PrintColor("Validating template...\n", ConsoleColor.Yellow);
         TemplateValidator validator = new TemplateValidator();
         var validationResult = validator.TryValidate(template);
         if (validationResult.Errors.Count > 0)
@@ -55,7 +55,7 @@ public static class TemplateRegistration
         }
 
         PrintColor("Registering in storage index...\n", ConsoleColor.Yellow);
-        if (!RegisterTemplate(name, destPath, local))
+        if (!RegisterTemplate(template.Name, destPath, local, template.Description))
         {
             File.Delete(destPath);
             Abort();
@@ -67,7 +67,7 @@ public static class TemplateRegistration
 
     private static void Abort() => PrintColor("Registration Aborted\n", ConsoleColor.Red);
 
-    private static bool RegisterTemplate(string name, string inStoragePath, string localPath)
+    private static bool RegisterTemplate(string name, string inStoragePath, string localPath, string description)
     {
         TemplateStorageProcessor tsr = new TemplateStorageProcessor(localPath);
         if (!tsr.CheckStorageExists())
@@ -79,7 +79,7 @@ public static class TemplateRegistration
                 return false;
             }
         }
-        tsr.AppendTemplate(name, inStoragePath);
+        tsr.AppendTemplate(name, inStoragePath, description);
         if (tsr.ErrorIndicator == true)
         {
             DumpAll(tsr.Errors);
@@ -101,33 +101,6 @@ public static class TemplateRegistration
         }
 
         return true;
-    }
-
-    private static async Task<string?> GetName(string path, CancellationToken cancellationToken)
-    {
-        if (!File.Exists(path))
-        {
-            Dump(("Registration", "Template file doesn't exists"));
-            return null;
-        }
-        JsonNode? root;
-        try
-        {
-            await using FileStream stream = File.OpenRead(path);
-            root = await JsonNode.ParseAsync(stream, cancellationToken: cancellationToken);
-        }
-        catch (JsonException ex)
-        {
-            Dump(("Registration", $"JSON error: {ex.Message}"));
-            return null;
-        }
-        string? name = root?["name"]?.GetValue<string>();
-        if (name is null)
-        {
-            Dump(("Registration", "Cannot get template name"));
-            return null;
-        }
-        return name;
     }
 
     private static bool CreateDirectoryOrSkip(string path)

@@ -11,7 +11,8 @@ class TemplateStorageProcessor
 {
     private const string StorageFileName = "playground_storage.bin";
     private const int MaxPath = 512;
-    private const int RecordSize = SHA256.HashSizeInBytes + MaxPath;
+    private const int MaxDescription = 2048;
+    private const int RecordSize = SHA256.HashSizeInBytes + MaxPath + MaxDescription;
 
     private readonly string storagePath;
 
@@ -75,7 +76,7 @@ class TemplateStorageProcessor
     }
 
     // TODO: replace SHA256 with something restorable (for now just using utf-8 encoding)
-    public void AppendTemplate(string name, string templatePath)
+    public void AppendTemplate(string name, string templatePath, string description)
     {
         int pathByteCount = Encoding.UTF8.GetByteCount(templatePath);
         if (pathByteCount > MaxPath)
@@ -94,19 +95,24 @@ class TemplateStorageProcessor
         using var fs = new FileStream(storagePath, FileMode.Open, FileAccess.ReadWrite);
         if (!CheckStorage(fs)) return;
 
-        Span<byte> targetName = stackalloc byte[SHA256.HashSizeInBytes];
-        if (Encoding.UTF8.GetByteCount(name) > SHA256.HashSizeInBytes) return;
-        Encoding.UTF8.GetBytes(name, targetName);
-        if (FindExistingRecord(fs, targetName, name))
+        Span<byte> record = stackalloc byte[RecordSize];
+        if (Encoding.UTF8.GetByteCount(name) > SHA256.HashSizeInBytes)
         {
             Errors.Add(("Appending To Storage", "Given Name Too Long (> 32 bytes)"));
             ErrorIndicator = true;
             return;
         }
+        Encoding.UTF8.GetBytes(name, record[..SHA256.HashSizeInBytes]);
+        if (FindExistingRecord(fs, record[..SHA256.HashSizeInBytes], name)) return;
 
-        Span<byte> record = stackalloc byte[RecordSize];
-        targetName.CopyTo(record[..SHA256.HashSizeInBytes]);
-        Encoding.UTF8.GetBytes(templatePath, record[SHA256.HashSizeInBytes..]);
+        if (Encoding.UTF8.GetByteCount(description) > MaxDescription)
+        {
+            Errors.Add(("Appending To Storage", "Given Description Too Long (> 2048 bytes)"));
+            ErrorIndicator = true;
+            return;
+        }
+        Encoding.UTF8.GetBytes(templatePath, record[SHA256.HashSizeInBytes..(MaxPath + SHA256.HashSizeInBytes)]);
+        Encoding.UTF8.GetBytes(description, record[(SHA256.HashSizeInBytes + MaxPath)..]);
 
         WriteNew(fs, record);
         RecalculateIcv(fs);
@@ -125,15 +131,18 @@ class TemplateStorageProcessor
         fs.Position = SHA256.HashSizeInBytes;
 
         Span<byte> currentNameBytes = stackalloc byte[SHA256.HashSizeInBytes];
-        uint i = 0;
+        Span<byte> currentDescriptionBytes = stackalloc byte[MaxDescription];
+        uint i = 1;
         while (fs.Position + RecordSize <= fs.Length)
         {
             fs.ReadExactly(currentNameBytes);
-            string currentName = Encoding.UTF8.GetString(currentNameBytes).TrimEnd('\0');
-
-            PrintColor($"{i}. {currentName}\n");
-
             fs.Seek(MaxPath, SeekOrigin.Current);
+            fs.ReadExactly(currentDescriptionBytes);
+            string currentName = Encoding.UTF8.GetString(currentNameBytes).TrimEnd('\0');
+            string currentDescription = Encoding.UTF8.GetString(currentDescriptionBytes).TrimEnd('\0');
+
+            PrintColor($"{i}. {currentName, -SHA256.HashSizeInBytes} - "
+                       + $"{(string.IsNullOrEmpty(currentDescription) ? "none" : currentDescription)}\n");
             ++i;
         }
 
@@ -201,7 +210,7 @@ class TemplateStorageProcessor
                 ErrorIndicator = true;
                 return true;
             }
-            fs.Seek(MaxPath, SeekOrigin.Current);
+            fs.Seek(MaxPath + MaxDescription, SeekOrigin.Current);
         }
         return false;
     }
