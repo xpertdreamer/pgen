@@ -72,6 +72,7 @@ class TemplateStorageProcessor
         }
     }
 
+    // TODO: replace SHA256 with something restorable (for now just using utf-8 encoding)
     public void AppendTemplate(string name, string templatePath)
     {
         int pathByteCount = Encoding.UTF8.GetByteCount(templatePath);
@@ -88,16 +89,21 @@ class TemplateStorageProcessor
             return;
         }
 
-
         using var fs = new FileStream(storagePath, FileMode.Open, FileAccess.ReadWrite);
         if (!CheckStorage(fs)) return;
 
-        Span<byte> targetHash = stackalloc byte[SHA256.HashSizeInBytes];
-        SHA256.HashData(Encoding.UTF8.GetBytes(name), targetHash);
-        if (FindExistingRecord(fs, targetHash, name)) return;
+        Span<byte> targetName = stackalloc byte[SHA256.HashSizeInBytes];
+        if (Encoding.UTF8.GetByteCount(name) > SHA256.HashSizeInBytes) return;
+        Encoding.UTF8.GetBytes(name, targetName);
+        if (FindExistingRecord(fs, targetName, name))
+        {
+            Errors.Add(("Appending To Storage", "Given Name Too Long (> 32 bytes)"));
+            ErrorIndicator = true;
+            return;
+        }
 
         Span<byte> record = stackalloc byte[RecordSize];
-        targetHash.CopyTo(record[..SHA256.HashSizeInBytes]);
+        targetName.CopyTo(record[..SHA256.HashSizeInBytes]);
         Encoding.UTF8.GetBytes(templatePath, record[SHA256.HashSizeInBytes..]);
 
         WriteNew(fs, record);
@@ -151,7 +157,7 @@ class TemplateStorageProcessor
         return true;
     }
 
-    private bool FindExistingRecord(FileStream fs, Span<byte> targetHash, string name)
+    private bool FindExistingRecord(FileStream fs, Span<byte> targetName, string name)
     {
         fs.Position = SHA256.HashSizeInBytes;
         Span<byte> existingHash = stackalloc byte[SHA256.HashSizeInBytes];
@@ -159,7 +165,7 @@ class TemplateStorageProcessor
         while (fs.Position + RecordSize <= fs.Length)
         {
             fs.ReadExactly(existingHash);
-            if (existingHash.SequenceEqual(targetHash))
+            if (existingHash.SequenceEqual(targetName))
             {
                 Errors.Add(("Appending To Storage", $"Template With Given Name Already Exists: {name}"));
                 ErrorIndicator = true;

@@ -11,6 +11,7 @@ TODO:
 
 * write documentation
 * inline template name into files-content
+* apply command
 * remove command
 * show command (like cat)
 * update command
