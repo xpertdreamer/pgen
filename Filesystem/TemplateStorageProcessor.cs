@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 
+using static Playground.Utility.Printer;
+
 namespace Playground.Filesystem;
 
 using Pair = (string, string);
@@ -110,6 +112,34 @@ class TemplateStorageProcessor
         RecalculateIcv(fs);
     }
 
+    public bool ListRecords()
+    {
+        if (!CheckStorageExists())
+        {
+            Errors.Add(("Listing Records", "Storage file does not exist"));
+            ErrorIndicator = true;
+            return false;
+        }
+
+        using var fs = new FileStream(storagePath, FileMode.Open, FileAccess.Read);
+        fs.Position = SHA256.HashSizeInBytes;
+
+        Span<byte> currentNameBytes = stackalloc byte[SHA256.HashSizeInBytes];
+        uint i = 0;
+        while (fs.Position + RecordSize <= fs.Length)
+        {
+            fs.ReadExactly(currentNameBytes);
+            string currentName = Encoding.UTF8.GetString(currentNameBytes).TrimEnd('\0');
+
+            PrintColor($"{i}. {currentName}\n");
+
+            fs.Seek(MaxPath, SeekOrigin.Current);
+            ++i;
+        }
+
+        return true;
+    }
+
     private void RecalculateIcv(FileStream fs)
     {
         fs.Position = SHA256.HashSizeInBytes;
@@ -160,12 +190,12 @@ class TemplateStorageProcessor
     private bool FindExistingRecord(FileStream fs, Span<byte> targetName, string name)
     {
         fs.Position = SHA256.HashSizeInBytes;
-        Span<byte> existingHash = stackalloc byte[SHA256.HashSizeInBytes];
+        Span<byte> existingName = stackalloc byte[SHA256.HashSizeInBytes];
 
         while (fs.Position + RecordSize <= fs.Length)
         {
-            fs.ReadExactly(existingHash);
-            if (existingHash.SequenceEqual(targetName))
+            fs.ReadExactly(existingName);
+            if (existingName.SequenceEqual(targetName))
             {
                 Errors.Add(("Appending To Storage", $"Template With Given Name Already Exists: {name}"));
                 ErrorIndicator = true;
