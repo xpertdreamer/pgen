@@ -27,7 +27,6 @@ class TemplateStorageProcessor
         return File.Exists(storagePath);
     }
 
-    // TODO: delete template files
     public void InitStorage()
     {
         if (File.Exists(storagePath))
@@ -35,10 +34,22 @@ class TemplateStorageProcessor
             try
             {
                 File.Delete(storagePath);
+                string? storageDir = Path.GetDirectoryName(storagePath);
+                if (storageDir is null)
+                {
+                    throw new Exception("Cannot get storage path");
+                }
+                foreach (var entry in Directory.GetFiles(storageDir))
+                {
+                    if (entry.EndsWith(".json"))
+                    {
+                        File.Delete(entry);
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Errors.Add(("Storage Initialization", $"Cannot delete old storage file: {ex.Message}"));
+                Errors.Add(("Storage Initialization", $"Cannot delete old storage files: {ex.Message}"));
                 ErrorIndicator = true;
                 return;
             }
