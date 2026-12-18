@@ -11,7 +11,8 @@ TODO:
 
 * write documentation
 * inline template name into files-content
-* register command
+* remove command
+* update command
 
 ## Installation:
     
