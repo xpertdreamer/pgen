@@ -1,7 +1,5 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
 using Playground.Filesystem;
+using Playground.Core;
 
 using static Playground.Utility.ErrorMapper;
 using static Playground.Utility.Printer;
@@ -13,10 +11,20 @@ public static class TemplateRegistration
     public static async Task RegisterTemplateAsync(string path, CancellationToken cancellationToken)
     {
         PrintColor("Reading template...\n", ConsoleColor.Yellow);
-        string? name = await GetName(path, cancellationToken);
-        if (name is null)
+        Template? template = TemplateLoader.Load(path) ?? Template.Default;
+        if (template == Template.Default)
         {
             Abort();
+            return;
+        }
+
+        PrintColor("Validating template...", ConsoleColor.Yellow);
+        TemplateValidator validator = new TemplateValidator();
+        var validationResult = validator.TryValidate(template);
+        if (validationResult.Errors.Count > 0)
+        {
+            Abort();
+            DumpAll(validationResult.Errors);
             return;
         }
 
@@ -25,7 +33,6 @@ public static class TemplateRegistration
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? StorageConstants.DefaultCLIName,
             StorageConstants.StorageDirectoryName);
-
         if (!CreateDirectoryOrSkip(local))
         {
             Abort();
