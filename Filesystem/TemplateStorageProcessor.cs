@@ -1,3 +1,5 @@
+// TODO: recovering on error
+
 using System.Security.Cryptography;
 using System.Text;
 
@@ -118,6 +120,79 @@ class TemplateStorageProcessor
         RecalculateIcv(fs);
     }
 
+    private bool CheckName(string name, string phase)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            Errors.Add((phase, "Template name cannot be empty"));
+            ErrorIndicator = true;
+            return false;
+        }
+
+        if (Encoding.UTF8.GetByteCount(name) > SHA256.HashSizeInBytes)
+        {
+            Errors.Add((phase, "Template name exceeds maximum length"));
+            ErrorIndicator = true;
+            return false;
+        }
+        return true;
+    }
+
+    private bool RemoveFile(string name)
+    {
+        try
+        {
+            string? storageDir = Path.GetDirectoryName(storagePath);
+            if (storageDir is null)
+            {
+                throw new ArgumentException("Cannot get storage path");
+            }
+            string nameWithExt = $"{name}.json";
+            foreach (var entry in Directory.GetFiles(storageDir))
+            {
+                if (Path.GetFileName(entry) == nameWithExt)
+                {
+                    File.Delete(entry);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ErrorIndicator = true;
+            Errors.Add(("Removing Template File", $"Some Error Occurred: {ex.Message}"));
+            return false;
+        }
+
+        return true;
+    }
+
+    public void RemoveTemplate(string name)
+    {
+        if (!CheckName(name, "Removing From Storage")) return;
+        if (!CheckStorageExists())
+        {
+            Errors.Add(("Removing From Storage", "Storage file does not exist"));
+            ErrorIndicator = true;
+            return;
+        }
+        using var fs = new FileStream(storagePath, FileMode.Open, FileAccess.ReadWrite);
+        if (!CheckStorage(fs)) return;
+
+        Span<byte> givenNameBytes = stackalloc byte[SHA256.HashSizeInBytes];
+        Encoding.UTF8.GetBytes(name, givenNameBytes);
+        var pos = FindPosition(fs, givenNameBytes);
+        if (pos == -1)
+        {
+            Errors.Add(("Removing From Storage", "Cannot find record with given name"));
+            ErrorIndicator = true;
+            return;
+        }
+
+        if (!RemoveFile(name)) return;
+        RemoveByPosition(fs, pos);
+        RecalculateIcv(fs);
+    }
+
     public bool ListRecords()
     {
         if (!CheckStorageExists())
@@ -136,6 +211,7 @@ class TemplateStorageProcessor
         while (fs.Position + RecordSize <= fs.Length)
         {
             fs.ReadExactly(currentNameBytes);
+            if (!currentNameBytes.ContainsAnyExcept((byte)0)) continue;
             fs.Seek(MaxPath, SeekOrigin.Current);
             fs.ReadExactly(currentDescriptionBytes);
             string currentName = Encoding.UTF8.GetString(currentNameBytes).TrimEnd('\0');
@@ -166,7 +242,19 @@ class TemplateStorageProcessor
     {
         using (var writer = new BinaryWriter(fs, Encoding.UTF8, leaveOpen: true))
         {
-            fs.Position = fs.Length;
+            fs.Seek(SHA256.HashSizeInBytes, SeekOrigin.Begin);
+            Span<byte> buffer = stackalloc byte[RecordSize];
+            while (fs.Position + RecordSize <= fs.Length)
+            {
+                fs.ReadExactly(buffer);
+                if (!buffer.ContainsAnyExcept((byte)0))
+                {
+                    fs.Position -= RecordSize;
+                    writer.Write(record);
+                    return;
+                }
+            }
+            fs.Seek(0, SeekOrigin.End);
             writer.Write(record);
         }
     }
@@ -213,5 +301,31 @@ class TemplateStorageProcessor
             fs.Seek(MaxPath + MaxDescription, SeekOrigin.Current);
         }
         return false;
+    }
+
+    private long FindPosition(FileStream fs, Span<byte> targetName)
+    {
+        fs.Position = SHA256.HashSizeInBytes;
+
+        Span<byte> currentName = stackalloc byte[SHA256.HashSizeInBytes];
+
+        while (fs.Position + RecordSize <= fs.Length)
+        {
+            fs.ReadExactly(currentName);
+            if (currentName.SequenceEqual(targetName))
+            {
+                return fs.Position - SHA256.HashSizeInBytes;
+            }
+            fs.Seek(MaxPath + MaxDescription, SeekOrigin.Current);
+        }
+
+        return -1;
+    }
+
+    private void RemoveByPosition(FileStream fs, long position)
+    {
+        fs.Position = position;
+        Span<byte> zeroed = stackalloc byte[RecordSize];
+        fs.Write(zeroed);
     }
 }

@@ -13,6 +13,7 @@ public static class App
             new InitCommand(),
             new ReInitCommand(),
             new ListCommand(),
+            new RemoveCommand(),
         };
 
         return await rootCommand.Parse(args).InvokeAsync();
