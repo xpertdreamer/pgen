@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Playground.Core;
 
 public class TemplateFile {
@@ -13,3 +15,8 @@ public class Template {
 
     public static Template Default { get; } = new();
 }
+
+// NOTE: reference - https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/source-generation
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive=true, WriteIndented=true)]
+[JsonSerializable(typeof(Template))]
+public partial class TemplateJsonContext : JsonSerializerContext;

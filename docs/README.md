@@ -21,7 +21,7 @@ TODO:
 If you on Linux try:
 
 ``` shell
-$ dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
+$ dotnet publish -c Release -r linux-x64
 $ mkdir -p ~/.local/bin
 $ cp bin/Release/net11.0/linux-x64/publish/pgen ~/.local/bin/
 ```
