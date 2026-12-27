@@ -193,6 +193,33 @@ class TemplateStorageProcessor
         RecalculateIcv(fs);
     }
 
+    public string? GetTemplatePath(string name)
+    {
+        if (!CheckName(name, "Getting Template From Storage")) return null;
+        if (!CheckStorageExists())
+        {
+            Errors.Add(("Getting Template From Storage", "Storage file doesn't exist"));
+            ErrorIndicator = true;
+            return null;
+        }
+
+        using var fs = new FileStream(storagePath, FileMode.Open, FileAccess.Read);
+        if (!CheckStorage(fs)) return null;
+
+        Span<byte> givenNameBytes = stackalloc byte[SHA256.HashSizeInBytes];
+        Encoding.UTF8.GetBytes(name, givenNameBytes);
+
+        var pos = FindPosition(fs, givenNameBytes);
+        if (pos == -1)
+        {
+            Errors.Add(("Getting Template From Storage", "Cannot find record with given name"));
+            ErrorIndicator = true;
+            return null;
+        }
+
+        return GetPathByName(fs, pos);
+    }
+
     // TODO: use StringBuilder to reduce the number of allocations
     public bool ListRecords()
     {
@@ -328,5 +355,17 @@ class TemplateStorageProcessor
         fs.Position = position;
         Span<byte> zeroed = stackalloc byte[RecordSize];
         fs.Write(zeroed);
+    }
+
+    private string GetPathByName(FileStream fs, long position)
+    {
+        fs.Seek(position + SHA256.HashSizeInBytes, SeekOrigin.Begin);
+
+        Span<byte> pathBytes = stackalloc byte[MaxPath];
+        fs.ReadExactly(pathBytes);
+
+        string path = Encoding.UTF8.GetString(pathBytes).Trim('\0');
+
+        return path;
     }
 }

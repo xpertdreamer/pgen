@@ -14,6 +14,7 @@ public static class App
             new ReInitCommand(),
             new ListCommand(),
             new RemoveCommand(),
+            new ApplyCommand(),
         };
 
         return await rootCommand.Parse(args).InvokeAsync();
