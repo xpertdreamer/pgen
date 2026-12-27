@@ -216,7 +216,7 @@ class TemplateStorageProcessor
             fs.Seek(MaxPath, SeekOrigin.Current);
             fs.ReadExactly(currentDescriptionBytes);
             string currentName = Encoding.UTF8.GetString(currentNameBytes).TrimEnd('\0');
-            string currentDescription = Encoding.UTF8.GetString(currentDescriptionBytes).TrimEnd('\0');a
+            string currentDescription = Encoding.UTF8.GetString(currentDescriptionBytes).TrimEnd('\0');
 
             PrintColor($"{i}. {currentName, -SHA256.HashSizeInBytes} - "
                        + $"{(string.IsNullOrEmpty(currentDescription) ? "none" : currentDescription)}\n");
