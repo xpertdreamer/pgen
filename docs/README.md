@@ -1,25 +1,9 @@
 > Here is my playground
 
-pgen would be tiny-template manager with workflow like:
+# Table Of Contents
 
-1. Create persistent JSON-template
-2. Register it into program path
-3. Use anywhere
-
-## Installation:
-    
-If you on Linux try:
-
-``` shell
-$ dotnet publish -c Release -r linux-x64
-$ mkdir -p ~/.local/bin
-$ cp bin/Release/net11.0/linux-x64/publish/pgen ~/.local/bin/
-```
-
-or use Make:
-
-``` shell
-$ make install
-```
-
-Ensure `~/.local/bin` is added to your PATH.
+1. [Introduction](introduction.md)
+2. [Getting Started](getting-started.md)
+3. [Usage](usage.md)
+4. [Template Structure](template-structure.md)
+5. [To-Do List](todo-list.md)
