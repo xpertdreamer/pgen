@@ -6,8 +6,8 @@ _layout: landing
 
 ## Table of Contents
 
-1. [Introduction](introduction.md)
-2. [Getting Started](getting-started.md)
-3. [Usage](usage.md)
-4. [Template Structure](template-structure.md)
-5. [To-Do List](todo-list.md)
+1. [Introduction](docs/introduction.md)
+2. [Getting Started](docs/getting-started.md)
+3. [Usage](docs/usage.md)
+4. [Template Structure](docs/template-structure.md)
+5. [To-Do List](docs/todo-list.md)

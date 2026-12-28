@@ -4,3 +4,7 @@
   href: getting-started.md
 - name: To-Do List
   href: todo-list.md
+- name: Usage
+  href: usage.md
+- name: Template Structure
+  href: template-structure.md
