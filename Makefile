@@ -4,6 +4,9 @@ run:
 configure:
 	@dotnet restore
 
+doc:
+	@docfx --serve docfx.json
+
 build:
 	@dotnet build
 
