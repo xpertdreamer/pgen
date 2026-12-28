@@ -11,9 +11,10 @@ TODO:
 
 * write documentation
 * inline template name into files-content
-* apply command
-* show command (like cat)
+* apply command testing
+* show command (like cat but specific for this project)
 * update command
+* post applying script block 
 
 ## Installation:
     
